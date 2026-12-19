@@ -24,7 +24,9 @@ app.get("/db-check", async (req, res) => {
 try {
   host = new URL(process.env.DATABASE_URL).hostname;
 } catch {
-  host = "DATABASE_URL missing or invalid";
+  host = process.env.DATABASE_URL
+  ? "DATABASE_URL is present but invalid"
+  : "DATABASE_URL is missing";
 }
 console.error("Database check failed:", error.code, "Host:", host);
     res.status(503).json({ database: "unavailable" });
