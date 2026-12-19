@@ -20,7 +20,13 @@ app.get("/db-check", async (req, res) => {
     await pool.query("SELECT 1");
     res.json({ database: "connected" });
   } catch (error) {
-    console.error("Database check failed:", error.code);
+    let host;
+try {
+  host = new URL(process.env.DATABASE_URL).hostname;
+} catch {
+  host = "DATABASE_URL missing or invalid";
+}
+console.error("Database check failed:", error.code, "Host:", host);
     res.status(503).json({ database: "unavailable" });
   }
 });
