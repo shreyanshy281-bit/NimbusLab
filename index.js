@@ -16,34 +16,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.get("/db-check", async (req, res) => {
-  try {
-    await pool.query("SELECT 1");
-    res.json({ database: "connected" });
-  } catch (error) {
-    let host;
-
-    try {
-      host = new URL(process.env.DATABASE_URL).hostname;
-    } catch {
-      const url = process.env.DATABASE_URL || "";
-
-      console.error("URL format check:", {
-        startsCorrectly:
-          url.startsWith("postgresql://") || url.startsWith("postgres://"),
-        containsAtSign: url.includes("@"),
-        containsWhitespace: /\s/.test(url),
-        containsQuotes: url.includes('"') || url.includes("'")
-      });
-
-      host = "DATABASE_URL missing or invalid";
-    }
-
-    console.error("Database check failed:", error.code, "Host:", host);
-    res.status(503).json({ database: "unavailable" });
-  }
-});
-
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`NimbusLab server running on port ${PORT}`);
