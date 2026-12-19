@@ -11,10 +11,14 @@ app.get("/health", (req, res) => {
   res.json({
     roll_no: process.env.ROLL_NO || "YOUR_ROLL_NUMBER",
     problem: 1,
-    commit: process.env.COMMIT_SHA || "local"
+    commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.COMMIT_SHA || "local"
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`NimbusLab server running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`NimbusLab server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
