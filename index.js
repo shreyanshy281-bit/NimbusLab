@@ -1,4 +1,5 @@
 const express = require("express");
+const pool = require("./db");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,6 +14,15 @@ app.get("/health", (req, res) => {
     problem: 1,
     commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.COMMIT_SHA || "local"
   });
+});
+app.get("/db-check", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ database: "connected" });
+  } catch (error) {
+    console.error("Database check failed:", error.code);
+    res.status(503).json({ database: "unavailable" });
+  }
 });
 
 if (require.main === module) {
