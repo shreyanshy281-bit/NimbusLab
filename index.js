@@ -15,20 +15,31 @@ app.get("/health", (req, res) => {
     commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.COMMIT_SHA || "local"
   });
 });
+
 app.get("/db-check", async (req, res) => {
   try {
     await pool.query("SELECT 1");
     res.json({ database: "connected" });
   } catch (error) {
     let host;
-try {
-  host = new URL(process.env.DATABASE_URL).hostname;
-} catch {
-  host = process.env.DATABASE_URL
-  ? "DATABASE_URL is present but invalid"
-  : "DATABASE_URL is missing";
-}
-console.error("Database check failed:", error.code, "Host:", host);
+
+    try {
+      host = new URL(process.env.DATABASE_URL).hostname;
+    } catch {
+      const url = process.env.DATABASE_URL || "";
+
+      console.error("URL format check:", {
+        startsCorrectly:
+          url.startsWith("postgresql://") || url.startsWith("postgres://"),
+        containsAtSign: url.includes("@"),
+        containsWhitespace: /\s/.test(url),
+        containsQuotes: url.includes('"') || url.includes("'")
+      });
+
+      host = "DATABASE_URL missing or invalid";
+    }
+
+    console.error("Database check failed:", error.code, "Host:", host);
     res.status(503).json({ database: "unavailable" });
   }
 });
