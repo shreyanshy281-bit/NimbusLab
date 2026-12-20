@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("./db");
 const config = require("./config");
+const { authenticate, requireAdmin } = require("./auth");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,7 +18,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.get("/api/hosts", async (req, res) => {
+app.get("/api/hosts", authenticate, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT

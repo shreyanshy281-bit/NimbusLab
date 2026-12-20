@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/shreyanshy281-bit/NimbusLab#readme",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "express": "^5.3.0",
     "pg": "^8.23.1"
   }
