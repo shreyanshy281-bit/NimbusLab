@@ -2,9 +2,13 @@ const express = require("express");
 const pool = require("./db");
 const config = require("./config");
 const { authenticate, requireAdmin } = require("./auth");
+const loginRoutes = require("./login");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+app.use(express.json({ limit: "16kb" }));
+app.use(loginRoutes);
 
 app.get("/", (req, res) => {
   res.send("NimbusLab backend is running!");
