@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NimbusLab Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #172554;
+      color: white;
+      padding: 22px 6%;
+    }
+    main { max-width: 1100px; margin: auto; padding: 24px; }
+    .notice {
+      background: #fff7d6;
+      border: 1px solid #e9cf69;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .card, section {
+      background: white;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 2px 8px #0000000d;
+    }
+    section { margin: 20px 0; }
+    input, select, button {
+      padding: 10px;
+      margin: 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    button {
+      background: #3158d4;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    button:hover { background: #2445ad; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .table-wrap { overflow-x: auto; }
+    #message { color: #b42318; }
+    .muted { color: #64748b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NimbusLab</h1>
+    <p>Mini IaaS console · Clickable prototype</p>
+  </header>
+
+  <main>
+    <div class="notice">
+      <strong>Simulation only:</strong> No real VMs or charges. Changes reset
+      when the page is refreshed. Billing below is an hourly estimate.
+    </div>
+
+    <h2>Host dashboard</h2>
+    <div id="hosts" class="cards"></div>
+
+    <section>
+      <h2>Create a simulated VM</h2>
+      <form id="vm-form">
+        <input id="name" placeholder="VM name" required>
+        <input id="tenant" placeholder="Tenant name" required>
+
+        <select id="cpu" aria-label="vCPU">
+          <option value="2">2 vCPU</option>
+          <option value="4">4 vCPU</option>
+          <option value="8">8 vCPU</option>
+        </select>
+
+        <select id="ram" aria-label="RAM">
+          <option value="4">4 GB RAM</option>
+          <option value="8">8 GB RAM</option>
+          <option value="16">16 GB RAM</option>
+        </select>
+
+        <select id="os" aria-label="Operating system">
+          <option>Ubuntu Linux</option>
+          <option>Debian Linux</option>
+          <option>Windows Server</option>
+          <option>Rocky Linux</option>
+        </select>
+
+        <button type="submit">Create VM</button>
+      </form>
+      <p id="message" role="alert"></p>
+    </section>
+
+    <section>
+      <h2>Virtual machines</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Tenant</th><th>Host</th>
+              <th>Size</th><th>OS</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="vm-list"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted">No VMs yet. Create one above.</p>
+    </section>
+
+    <section>
+      <h2>Estimated billing</h2>
+      <p>Running VMs: ₹3 per vCPU-hour + ₹0.50 per GB-hour of RAM.</p>
+      <h3 id="bill">Current rate: ₹0.00 per hour</h3>
+      <p class="muted">This is not an actual usage bill.</p>
+    </section>
+  </main>
+
+  <script>
+    const vms = [];
+    const message = document.getElementById("message");
+
+    function usage(hostId) {
+      return vms
+        .filter(vm => vm.host === hostId && vm.running)
+        .reduce((sum, vm) => ({
+          cpu: sum.cpu + vm.cpu,
+          ram: sum.ram + vm.ram
+        }), { cpu: 0, ram: 0 });
+    }
+
+    function fits(hostId, cpu, ram) {
+      const used = usage(hostId);
+      return used.cpu + cpu <= 24 && used.ram + ram <= 32;
+    }
+
+    function render() {
+      const hosts = document.getElementById("hosts");
+      hosts.replaceChildren();
+
+      for (let id = 1; id <= 4; id++) {
+        const used = usage(id);
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const title = document.createElement("h3");
+        title.textContent = `Host ${id}`;
+
+        const cpu = document.createElement("p");
+        cpu.textContent = `vCPU: ${used.cpu} used / 24 total`;
+
+        const ram = document.createElement("p");
+        ram.textContent = `RAM: ${used.ram} GB used / 32 GB`;
+
+        const physical = document.createElement("p");
+        physical.className = "muted";
+        physical.textContent = "16 physical cores · 1.5× CPU overcommit";
+
+        card.append(title, cpu, ram, physical);
+        hosts.append(card);
+      }
+
+      const list = document.getElementById("vm-list");
+      list.replaceChildren();
+
+      vms.forEach((vm) => {
+        const row = document.createElement("tr");
+
+        [
+          vm.name, vm.tenant, `Host ${vm.host}`,
+          `${vm.cpu} vCPU / ${vm.ram} GB`, vm.os,
+          vm.running ? "Running" : "Stopped"
+        ].forEach((value) => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        });
+
+        const action = document.createElement("td");
+        const button = document.createElement("button");
+        button.textContent = vm.running ? "Stop" : "Start";
+
+        button.addEventListener("click", () => {
+          message.textContent = "";
+          if (!vm.running && !fits(vm.host, vm.cpu, vm.ram)) {
+            message.textContent = "Cannot start: the host has insufficient resources.";
+            return;
+          }
+          vm.running = !vm.running;
+          render();
+        });
+
+        action.append(button);
+        row.append(action);
+        list.append(row);
+      });
+
+      document.getElementById("empty").hidden = vms.length > 0;
+
+      const rate = vms
+        .filter(vm => vm.running)
+        .reduce((total, vm) => total + vm.cpu * 3 + vm.ram * 0.5, 0);
+
+      document.getElementById("bill").textContent =
+        `Current rate: ₹${rate.toFixed(2)} per hour`;
+    }
+
+    document.getElementById("vm-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      message.textContent = "";
+
+      const cpu = Number(document.getElementById("cpu").value);
+      const ram = Number(document.getElementById("ram").value);
+
+      // Best-fit: choose the fitting host with the least remaining CPU.
+      const candidates = [1, 2, 3, 4]
+        .filter(id => fits(id, cpu, ram))
+        .sort((a, b) => usage(b).cpu - usage(a).cpu);
+
+      if (candidates.length === 0) {
+        message.textContent = "No host has enough free CPU and RAM.";
+        return;
+      }
+
+      vms.push({
+        name: document.getElementById("name").value.trim(),
+        tenant: document.getElementById("tenant").value.trim(),
+        cpu,
+        ram,
+        os: document.getElementById("os").value,
+        host: candidates[0],
+        running: true
+      });
+
+      event.target.reset();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
